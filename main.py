@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 ENTRY = (
@@ -17,13 +18,13 @@ OUTPUT_PATHS = (
 )
 
 
-def write_entry(line: str) -> Path | None:
-    """Write the entry line with a trailing newline to the first writable path."""
-    payload = f"{line}\n"
-    for path in OUTPUT_PATHS:
+def write_to_first_writable_path(paths: Iterable[Path], content: str) -> Path | None:
+    """Write text content to the first writable path in order, returning it or None."""
+    # Prefer the container output mount, then system temp, then a local workspace fallback.
+    for path in paths:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(payload, encoding="utf-8")
+            path.write_text(content, encoding="utf-8")
             return path
         except OSError:
             continue
@@ -31,8 +32,8 @@ def write_entry(line: str) -> Path | None:
 
 
 def main() -> None:
-    """Persist the entry line and print it to stdout."""
-    write_entry(ENTRY)
+    """Persist the entry line with a trailing newline and print it to stdout."""
+    write_to_first_writable_path(OUTPUT_PATHS, f"{ENTRY}\n")
     print(ENTRY)
 
 
